@@ -2,121 +2,157 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PRO PREDICTION HT</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #0b1220;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
-    header {
-      background: #111c2e;
-      padding: 22px 16px;
-      text-align: center;
-      border-bottom: 2px solid #a3e635;
-    }
-    header h1 { color: #a3e635; margin: 0; }
-    header p { color: #cbd5e1; }
-    nav {
-      display: flex;
-      justify-content: center;
-      gap: 20px;
-      padding: 15px;
-      background: #172338;
-    }
-    nav a { color: white; text-decoration: none; }
-    main { padding: 20px; max-width: 800px; margin: auto; }
-    .welcome {
-      text-align: center;
-      padding: 25px 10px;
-    }
-    .welcome h2 { color: #a3e635; }
-    .card {
-      background: #172338;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 18px;
-      margin: 15px 0;
-    }
-    .tag {
-      color: #a3e635;
-      font-weight: bold;
-    }
-    button {
-      background: #a3e635;
-      color: #111827;
-      border: none;
-      border-radius: 8px;
-      padding: 12px 18px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    footer {
-      text-align: center;
-      color: #94a3b8;
-      padding: 25px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRO PREDICTION HT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07111f;color:white;font-family:Arial,sans-serif}
+header{background:#101f32;padding:22px 15px;text-align:center;border-bottom:2px solid #16c784}
+h1{color:#16c784;margin:0;font-size:25px}
+header p{color:#aab8c8;margin-bottom:0}
+main{padding:15px;max-width:850px;margin:auto}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+button,input{padding:12px;border:0;border-radius:7px}
+button{background:#16c784;color:#07111f;font-weight:bold;cursor:pointer}
+button.active{background:#fff}
+input{background:#182a40;color:white}
+#message{color:#16c784;margin:15px 0}
+.match{background:#12243a;padding:15px;margin:12px 0;border-radius:10px;border-left:3px solid #16c784}
+.teams{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:center;font-weight:bold}
+.teams div{flex:1}
+.teams img{width:35px;height:35px;object-fit:contain;display:block;margin:5px auto}
+.meta{color:#aab8c8;font-size:13px;margin-bottom:12px}
+.score{color:#16c784;font-size:19px}
+small{color:#aab8c8}
+footer{text-align:center;color:#8797aa;padding:25px}
+</style>
 </head>
 <body>
-  <header>
-    <h1>⚽ PRO PREDICTION HT</h1>
-    <p>Football Analytics & Predictions</p>
-  </header>
 
-  <nav>
-    <a href="#home">Accueil</a>
-    <a href="#matches">Matchs</a>
-    <a href="#about">À propos</a>
-  </nav>
+<header>
+<h1>⚽ PRO PREDICTION HT</h1>
+<p>Football Analysis Worldwide</p>
+</header>
 
-  <main>
-    <section class="welcome" id="home">
-      <h2>Bienvenue sur PRO PREDICTION HT</h2>
-      <p>Analyses footballistiques basées sur les statistiques.</p>
-      <span class="tag">100% FOOTBALL</span>
-    </section>
+<main>
+<h2>Match Center</h2>
 
-    <section id="matches">
-      <h2>Nos services</h2>
+<label for="matchDate">Chwazi dat:</label>
+<input type="date" id="matchDate">
 
-      <div class="card">
-        <h3>⚽ Prédictions 1X2</h3>
-        <p>Analyse des victoires, matchs nuls et défaites.</p>
+<div class="controls">
+<button class="active" data-tab="upcoming">À venir</button>
+<button data-tab="live">En direct</button>
+<button data-tab="finished">Terminés</button>
+</div>
+
+<button id="load">Chaje match yo</button>
+<div id="message">Ap tann done foutbòl yo...</div>
+<div id="matches"></div>
+</main>
+
+<footer>
+PRO PREDICTION HT © 2026
+<br><small>Analiz ak estatistik pa garanti rezilta match.</small>
+</footer>
+
+<script>
+const API = "https://pro-prediction-ht-ap.boysmart9370.workers.dev";
+let currentTab = "upcoming";
+let matchData = {upcoming:[],live:[],finished:[]};
+
+const dateInput = document.getElementById("matchDate");
+const message = document.getElementById("message");
+const container = document.getElementById("matches");
+
+dateInput.value = new Date().toISOString().slice(0,10);
+
+async function loadMatches(){
+  message.textContent = "Chèche match yo...";
+  container.innerHTML = "";
+
+  try{
+    const response = await fetch(
+      API + "/fixtures?date=" + dateInput.value
+    );
+    if(!response.ok) throw new Error("Erreur API: " + response.status);
+
+    const data = await response.json();
+    if(data.error) throw new Error(data.error);
+
+    matchData = {
+      upcoming:data.upcoming || [],
+      live:data.live || [],
+      finished:data.finished || []
+    };
+
+    message.textContent =
+      "Total: " + data.total +
+      " | À venir: " + data.counts.upcoming +
+      " | En direct: " + data.counts.live +
+      " | Terminés: " + data.counts.finished;
+
+    showMatches();
+  }catch(error){
+    message.textContent = "Pwoblèm koneksyon: " + error.message;
+  }
+}
+
+function showMatches(){
+  container.innerHTML = "";
+  const list = matchData[currentTab];
+
+  if(!list.length){
+    container.innerHTML = "<p>Pa gen match nan kategori sa a pou dat sa a.</p>";
+    return;
+  }
+
+  list.forEach(match=>{
+    const card = document.createElement("div");
+    card.className = "match";
+
+    const homeLogo = match.homeLogo
+      ? '<img src="' + match.homeLogo + '" alt="">'
+      : "";
+    const awayLogo = match.awayLogo
+      ? '<img src="' + match.awayLogo + '" alt="">'
+      : "";
+
+    const score = match.homeGoals !== null && match.awayGoals !== null
+      ? match.homeGoals + " - " + match.awayGoals
+      : "VS";
+
+    const date = new Date(match.date).toLocaleString();
+
+    card.innerHTML = `
+      <div class="meta">${match.country} · ${match.league}</div>
+      <div class="teams">
+        <div>${homeLogo}${match.home}</div>
+        <div class="score">${score}</div>
+        <div>${awayLogo}${match.away}</div>
       </div>
-
-      <div class="card">
-        <h3>📊 Over / Under</h3>
-        <p>Analyse des probabilités de buts.</p>
+      <div class="meta" style="margin-top:12px">
+        ${date} · ${match.status}
       </div>
+    `;
 
-      <div class="card">
-        <h3>🥅 BTTS</h3>
-        <p>Les deux équipes peuvent-elles marquer ?</p>
-      </div>
+    container.appendChild(card);
+  });
+}
 
-      <div class="card">
-        <h3>👑 Espace VIP</h3>
-        <p>Section réservée aux analyses avancées.</p>
-        <button onclick="alert('Espace VIP bientôt disponible !')">
-          Découvrir VIP
-        </button>
-      </div>
-    </section>
+document.querySelectorAll("[data-tab]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    currentTab = button.dataset.tab;
+    document.querySelectorAll("[data-tab]").forEach(b=>
+      b.classList.toggle("active",b===button)
+    );
+    showMatches();
+  });
+});
 
-    <section class="card" id="about">
-      <h2>Notre engagement</h2>
-      <p>Nous privilégions les statistiques, la transparence et la vérification des résultats. Aucune prédiction n'est garantie.</p>
-    </section>
-  </main>
-
-  <footer>
-    PRO PREDICTION HT © 2026
-    <p>Analyse intelligente. Décisions responsables.</p>
-  </footer>
+document.getElementById("load").addEventListener("click",loadMatches);
+loadMatches();
+</script>
 </body>
 </html>
